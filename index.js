@@ -407,7 +407,17 @@ function createBot() {
       defaultMove.liquidCost = 1000;
       defaultMove.fallDamageCost = 1000;
 
-      initializeModules(bot, mcData, defaultMove, authPassword);
+      // Wait for chunks to load and the bot to land before moving; moving
+      // during the initial spawn fall triggers invalid_player_movement kicks.
+      const startModules = () => initializeModules(bot, mcData, defaultMove, authPassword);
+      const waitStart = Date.now();
+      const waitId = setInterval(() => {
+        if (!bot || !botState.connected) return clearInterval(waitId);
+        if ((bot.entity && bot.entity.onGround) || Date.now() - waitStart > 10000) {
+          clearInterval(waitId);
+          setTimeout(() => { if (bot && botState.connected) startModules(); }, 2000);
+        }
+      }, 250);
 
       setTimeout(() => {
         if (bot && botState.connected && config.server['try-creative']) {
